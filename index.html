@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XtremeTiers - Competitive Leaderboard Matrix</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23f0c040'/%3E%3Cstop offset='100%25' stop-color='%23e05c2a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='12' fill='%230d1117'/%3E%3Ctext x='32' y='48' font-family='Arial Black,sans-serif' font-size='48' font-weight='900' text-anchor='middle' fill='url(%23g)'%3EX%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<!-- 🔥 Firebase SDK (compat build — works with plain <script> tags, no bundler needed) -->
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore-compat.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --text-bright: #f0f6fc;
+    --muted: #8b949e;
+    
+    --accent: #f0c040;
+    --accent2: #e05c2a;
+    --winner-green: #238636;
+
+    /* Tier Colors ordered from high to low representation */
+    --color-ht1: #ff4444; 
+    --color-lt1: #a855f7; 
+    --color-ht2: #ff8800; 
+    --color-lt2: #ec4899; 
+    --color-ht3: #ffcc00;
+    --color-lt3: #3b82f6;
+    --color-ht4: #88ff00; 
+    --color-lt4: #6e7681;
+    --color-ht5: #00ccff;
+    --color-lt5: #4b5563;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { 
+    background-color: var(--bg); 
+    color: var(--text); 
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* ── HEADER NAVIGATION BAR ── */
+  header {
+    background-color: #090d13;
+    border-bottom: 2px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    padding: 0 24px;
+  }
+  .header-inner {
+    max-width: 1300px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 70px;
+  }
+  .logo-area { display: flex; align-items: center; gap: 8px; }
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900; font-size: 1.8rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+  }
+  
+  .btn-gear {
+    background: none; border: none; color: var(--muted);
+    font-size: 1.3rem; cursor: pointer; display: flex; align-items: center;
+    transition: color 0.2s; margin-left: 8px;
+  }
+  .btn-gear:hover { color: var(--text-bright); }
+
+  .nav-controls { display: flex; align-items: center; gap: 12px; }
+  .btn-nav {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 18px; border-radius: 6px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn-nav:hover { background: var(--surface2); color: var(--text-bright); }
+  .btn-nav.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg); border-color: transparent;
+  }
+  
+  .btn-discord {
+    background-color: #5865F2 !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+  .btn-discord:hover {
+    background-color: #4752C4 !important;
+    box-shadow: 0 4px 12px rgba(88, 101, 242, 0.3);
+  }
+
+  /* ── HORIZONTAL GAMEMODES TOP NAVIGATION BAR ── */
+  .gm-nav-wrap {
+    background: #111520;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .gm-nav-wrap::-webkit-scrollbar { display: none; }
+  .gm-nav {
+    max-width: 1300px; margin: 0 auto; display: flex; padding: 0 12px;
+  }
+  .gm-tab {
+    flex: 0 0 auto; padding: 14px 20px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.95rem;
+    color: var(--muted); cursor: pointer; border: none; background: none;
+    letter-spacing: 1px; text-transform: uppercase;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .gm-tab:hover { color: var(--text-bright); }
+  .gm-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(255,255,255,0.02); }
+  .gm-tab span { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex-shrink: 0; }
+  .gm-tab span img { width: 20px; height: 20px; object-fit: cover; border-radius: 3px; }
+
+  /* ── MAIN PANES ── */
+  main { max-width: 1300px; margin: 24px auto; padding: 0 24px; }
+  .view-pane { display: none; }
+  .view-pane.active { display: block; }
+
+  .filters-bar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .search-input, .region-select {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-bright); padding: 8px 14px; border-radius: 6px;
+    outline: none; font-size: 0.9rem;
+  }
+  .search-input:focus, .region-select:focus { border-color: var(--accent); }
+
+  /* ── ROW DESIGN ── */
+  .leaderboard-container { display: flex; flex-direction: column; gap: 12px; }
+  
+  .player-card-row {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: grid;
+    grid-template-columns: 120px 1fr 120px 320px;
+    align-items: center;
+    padding: 0;
+    overflow: hidden;
+    transition: transform 0.15s, background-color 0.15s;
+  }
+  .player-card-row:hover {
+    background-color: #1c232b;
+    transform: translateX(4px);
+  }
+
+  .rank-zone {
+    height: 76px; display: flex; align-items: center; padding-left: 24px;
+    position: relative; font-family: 'Orbitron', sans-serif;
+    font-weight: 900; font-size: 1.8rem; font-style: italic; color: var(--muted);
+    background: #1c2128; clip-path: polygon(0 0, 100% 0, 75% 100%, 0 100%);
+  }
+  .player-card-row.pos-1 .rank-zone { background: linear-gradient(135deg, #c8960c, #ffe066); color: #3a2a00; }
+  .player-card-row.pos-2 .rank-zone { background: linear-gradient(135deg, #505663, #d1d5db); color: #111; }
+  .player-card-row.pos-3 .rank-zone { background: linear-gradient(135deg, #7c3a0d, #d97706); color: #fff; }
+
+  .identity-zone { display: flex; align-items: center; gap: 16px; padding: 12px; }
+  .skin-box {
+    width: 48px; height: 48px; border-radius: 6px;
+    background-color: #0d1117; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); flex-shrink: 0;
+  }
+  .skin-box img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+  .ign-text { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1.2rem; color: var(--text-bright); line-height: 1.2; }
+  .pts-subtext { font-size: 0.78rem; color: var(--muted); margin-top: 2px; font-family: 'Orbitron', sans-serif; }
+  .pts-subtext strong { color: var(--accent); }
+
+  .region-zone { text-align: center; }
+  .region-pill {
+    display: inline-block; padding: 4px 12px; border-radius: 4px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.85rem;
+    letter-spacing: 0.5px;
+  }
+  .pill-na { background: #1e3a5f; color: #60a5fa; }
+  .pill-eu { background: #1a3a2a; color: #4ade80; }
+  .pill-as { background: #3a1a2a; color: #f472b6; }
+  .pill-sa { background: #2a2a1a; color: #facc15; }
+
+  /* ── STACKED ROUNDED/SQUARE TIERS ENGINE ── */
+  .tiers-zone {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    justify-content: flex-end; padding-right: 24px;
+  }
+  .stacked-tier-wrapper {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 42px;
+  }
+  .circular-mode-icon {
+    width: 26px; height: 26px; border-radius: 50%;
+    background-color: #0d1117; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; overflow: hidden;
+  }
+  .circular-mode-icon img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .square-tier-label {
+    width: 40px; height: 20px; border-radius: 4px;
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.65rem;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid transparent;
+  }
+
+  .label-ht1 { background: rgba(255,68,68,0.15); border-color: var(--color-ht1); color: var(--color-ht1); }
+  .label-lt1 { background: rgba(168,85,247,0.15); border-color: var(--color-lt1); color: var(--color-lt1); }
+  .label-ht2 { background: rgba(255,136,0,0.15); border-color: var(--color-ht2); color: var(--color-ht2); }
+  .label-lt2 { background: rgba(236,72,153,0.15); border-color: var(--color-lt2); color: var(--color-lt2); }
+  .label-ht3 { background: rgba(255,204,0,0.15); border-color: var(--color-ht3); color: var(--color-ht3); }
+  .label-lt3 { background: rgba(59,130,246,0.15); border-color: var(--color-lt3); color: var(--color-lt3); }
+  .label-ht4 { background: rgba(136,255,0,0.15); border-color: var(--color-ht4); color: var(--color-ht4); }
+  .label-lt4 { background: rgba(110,118,129,0.15); border-color: var(--color-lt4); color: var(--color-lt4); }
+  .label-ht5 { background: rgba(0,204,255,0.15); border-color: var(--color-ht5); color: var(--color-ht5); }
+  .label-lt5 { background: rgba(75,85,99,0.15); border-color: var(--color-lt5); color: var(--color-lt5); }
+
+  /* ── NEW HEAD-TO-HEAD COMPARE LAYOUT ── */
+  .cmp-selector-row {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 24px;
+  }
+  .cmp-select { flex: 1; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem; }
+  .cmp-vs-badge {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 1.1rem;
+    color: var(--accent2); flex-shrink: 0; padding: 8px 14px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+  }
+  .cmp-winner-banner {
+    text-align: center; font-family: 'Orbitron', sans-serif; font-weight: 900;
+    font-size: 1.1rem; color: var(--winner-green); margin-bottom: 18px;
+    min-height: 28px; letter-spacing: 1px;
+  }
+  .cmp-avatar-row {
+    display: flex; align-items: flex-end; margin-bottom: 24px; padding: 0 80px;
+  }
+  .cmp-avatar-block { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .cmp-avatar-img {
+    width: 72px; height: 72px; border-radius: 10px; border: 2px solid var(--border);
+    image-rendering: pixelated; background: #0d1117;
+  }
+  .cmp-avatar-name {
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem;
+    color: var(--text-bright);
+  }
+  .cmp-table-wrap { border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .cmp-table { width: 100%; border-collapse: collapse; }
+  .cmp-table thead tr { background: var(--surface2); }
+  .cmp-th-left, .cmp-th-right {
+    padding: 10px 24px; font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+    width: 35%;
+  }
+  .cmp-th-left { text-align: left; }
+  .cmp-th-right { text-align: right; }
+  .cmp-th-mid {
+    text-align: center; width: 30%; padding: 10px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.8rem;
+    text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+  }
+  .cmp-table tbody tr { border-top: 1px solid var(--border); transition: background 0.15s; }
+  .cmp-table tbody tr:nth-child(odd) { background: var(--surface); }
+  .cmp-table tbody tr:nth-child(even) { background: #0f1318; }
+  .cmp-table tbody tr:hover { background: var(--surface2); }
+  .cmp-td-left {
+    padding: 12px 24px; text-align: left;
+    font-family: 'Orbitron', sans-serif; font-size: 0.85rem; font-weight: 900;
+  }
+  .cmp-td-right {
+    padding: 12px 24px; text-align: right;
+    font-family: 'Orbitron', sans-serif; font-size: 0.85rem; font-weight: 900;
+  }
+  .cmp-td-mid {
+    padding: 12px; text-align: center;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.9rem;
+    color: var(--muted); letter-spacing: 0.5px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .cmp-td-mid .cmp-mode-icon { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .cmp-td-mid .cmp-mode-icon img { width: 22px; height: 22px; object-fit: cover; border-radius: 3px; display: block; }
+  .cmp-score-win { color: var(--winner-green); }
+  .cmp-score-lose { color: #ff4444; }
+  .cmp-score-neutral { color: var(--muted); }
+  .cmp-total-row { background: var(--surface2) !important; border-top: 2px solid var(--border) !important; }
+  .cmp-total-row td {
+    padding: 14px 24px; font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 1rem;
+  }
+  .cmp-total-row .cmp-td-left { text-align: left; }
+  .cmp-total-row .cmp-td-right { text-align: right; }
+  .cmp-total-row .cmp-td-mid { font-family: 'Rajdhani', sans-serif; font-size: 0.85rem; color: var(--muted); }
+  
+  /* ── ADMIN PANEL STRUCTURE ── */
+  .admin-dashboard {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    display: grid; grid-template-columns: 240px 1fr; min-height: 580px;
+  }
+  .admin-sidebar { background: #0d1117; border-right: 1px solid var(--border); padding: 16px 0; }
+  .admin-tab-btn {
+    width: 100%; text-align: left; background: none; border: none; padding: 14px 20px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem; color: var(--muted);
+    cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all 0.2s;
+  }
+  .admin-tab-btn:hover { color: var(--text-bright); background: rgba(255,255,255,0.02); }
+  .admin-tab-btn.active { color: var(--accent); background: var(--surface); border-left: 4px solid var(--accent); }
+
+  .admin-workspace-view { padding: 30px; display: none; }
+  .admin-workspace-view.active { display: block; }
+  
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; font-family: 'Rajdhani', sans-serif; letter-spacing: 0.5px;}
+
+  .empty-state { padding: 60px; text-align: center; color: var(--muted); font-size: 1.1rem; font-family: 'Rajdhani', sans-serif; }
+
+  /* ── PLAYER INFO MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 999;
+    background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #161b22; border: 1px solid #30363d;
+    border-radius: 16px; padding: 32px; width: 420px; max-width: 95vw;
+    position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-close {
+    position: absolute; top: 14px; right: 16px;
+    background: none; border: none; color: var(--muted);
+    font-size: 1.4rem; cursor: pointer; line-height: 1;
+  }
+  .modal-close:hover { color: var(--text-bright); }
+  .modal-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .modal-skin { width: 64px; height: 64px; border-radius: 8px; border: 2px solid var(--border); image-rendering: pixelated; background: #0d1117; }
+  .modal-name { font-family: 'Orbitron', sans-serif; font-size: 1.3rem; font-weight: 900; color: var(--text-bright); }
+  .modal-title-tag {
+    display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 20px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.5px;
+  }
+  .title-grandmaster { background: linear-gradient(135deg,#c8960c,#ffe066); color: #2a1a00; }
+  .title-master { background: rgba(240,192,64,0.15); color: var(--accent); border: 1px solid var(--accent); }
+  .modal-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-stat { background: #0d1117; border-radius: 8px; padding: 12px 16px; border: 1px solid var(--border); }
+  .modal-stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 4px; }
+  .modal-stat-value { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: var(--text-bright); }
+  .modal-stat-value.accent { color: var(--accent); }
+  .modal-tiers-section { margin-top: 16px; }
+  .modal-tiers-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 8px; }
+  .modal-tiers-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* ── IMPROVED ADMIN PANEL ── */
+  .admin-dashboard {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    display: grid; grid-template-columns: 260px 1fr; min-height: 600px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .admin-sidebar {
+    background: linear-gradient(180deg, #090d13 0%, #0d1117 100%);
+    border-right: 1px solid var(--border); padding: 0;
+  }
+  .admin-sidebar-header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Orbitron', sans-serif; font-size: 0.75rem; font-weight: 900;
+    color: var(--accent); letter-spacing: 2px; text-transform: uppercase;
+  }
+  .admin-tab-btn {
+    width: 100%; text-align: left; background: none; border: none; padding: 14px 20px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem; color: var(--muted);
+    cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all 0.2s;
+    border-left: 3px solid transparent; border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .admin-tab-btn:hover { color: var(--text-bright); background: rgba(255,255,255,0.03); border-left-color: var(--border); }
+  .admin-tab-btn.active { color: var(--accent); background: rgba(240,192,64,0.06); border-left-color: var(--accent); }
+  .admin-tab-btn .tab-icon { font-size: 1.1rem; width: 22px; text-align: center; }
+
+  .admin-workspace-view { padding: 32px; display: none; }
+  .admin-workspace-view.active { display: block; }
+  .admin-view-title {
+    font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: var(--accent);
+    margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .admin-view-title::before { content: ''; display: block; width: 4px; height: 20px; background: var(--accent); border-radius: 2px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; font-family: 'Rajdhani', sans-serif; letter-spacing: 0.5px; }
+  .form-input, .form-select {
+    background: #0d1117 !important; border: 1px solid var(--border) !important;
+    color: var(--text-bright) !important; padding: 10px 14px !important;
+    border-radius: 8px !important; font-size: 0.9rem !important; outline: none !important;
+    transition: border-color 0.2s !important;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--accent) !important; }
+  .btn-submit {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0d1117; border: none; padding: 12px 28px; border-radius: 8px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem;
+    cursor: pointer; transition: opacity 0.2s; letter-spacing: 0.5px;
+  }
+  .btn-submit:hover { opacity: 0.88; }
+  .adm-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .adm-table th {
+    text-align: left; padding: 10px 14px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.78rem;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 2px solid var(--border); background: rgba(0,0,0,0.2);
+  }
+  .adm-table td {
+    padding: 11px 14px; border-bottom: 1px solid rgba(48,54,61,0.5);
+    color: var(--text); vertical-align: middle;
+  }
+  .adm-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .btn-action {
+    padding: 5px 12px; border-radius: 6px; font-size: 0.8rem;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; cursor: pointer;
+    border: none; transition: opacity 0.2s; margin-right: 4px;
+  }
+  .btn-action.edit { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+  .btn-action.edit:hover { background: rgba(59,130,246,0.3); }
+  .btn-action.delete { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+  .btn-action.delete:hover { background: rgba(239,68,68,0.25); }
+
+  /* Combat title badges on leaderboard */
+  .combat-title-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.68rem;
+    letter-spacing: 0.5px; text-transform: uppercase; margin-left: 6px; vertical-align: middle;
+  }
+  .badge-grandmaster { background: linear-gradient(90deg,#c8960c,#ffe066); color: #2a1a00; }
+  .badge-master { background: rgba(240,192,64,0.12); color: var(--accent); border: 1px solid rgba(240,192,64,0.3); }
+
+  /* Clickable player rows */
+  .player-card-row { cursor: pointer; }
+
+  /* ── MULTI GAMEMODE ROWS ── */
+  .gm-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 36px;
+    gap: 10px; align-items: end;
+    background: #0d1117; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .btn-add-gm {
+    background: rgba(240,192,64,0.1); border: 1px solid rgba(240,192,64,0.3);
+    color: var(--accent); padding: 6px 14px; border-radius: 6px;
+    font-family: Rajdhani,sans-serif; font-weight: 700; font-size: 0.88rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-add-gm:hover { background: rgba(240,192,64,0.2); }
+  .btn-rm-gm {
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25);
+    color: #f87171; width: 32px; height: 32px; border-radius: 6px;
+    font-size: 1rem; cursor: pointer; display:flex; align-items:center; justify-content:center;
+    transition: all 0.2s; flex-shrink: 0;
+  }
+  .btn-rm-gm:hover { background: rgba(239,68,68,0.25); }
+  .btn-cancel-edit {
+    background: rgba(110,118,129,0.15); border: 1px solid var(--border);
+    color: var(--muted); padding: 12px 20px; border-radius: 8px;
+    font-family: Rajdhani,sans-serif; font-weight: 700; font-size: 1rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-cancel-edit:hover { color: var(--text-bright); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo-area">
+      <h1 class="logo">XTREME<span>TIERS</span></h1>
+      <button class="btn-gear" onclick="tryOpenAdminPanel()" title="Access Core Administration Panel">⚙</button>
+    </div>
+    <div class="nav-controls">
+      <button class="btn-nav active" id="nav-leaderboard" onclick="switchActivePane('leaderboard')">Leaderboard</button>
+      <button class="btn-nav" id="nav-compare" onclick="switchActivePane('compare')">Compare Matrix</button>
+      <a href="https://discord.gg/7kd4XWAhn3" target="_blank" class="btn-nav btn-discord">Discord</a>
+    </div>
+  </div>
+</header>
+
+<div class="gm-nav-wrap">
+  <div class="gm-nav" id="topGamemodesMenuBar"></div>
+</div>
+
+<main>
+
+  <div class="view-pane active" id="pane-leaderboard">
+    <div class="filters-bar">
+      <input type="text" class="search-input" id="playerLiveSearchFilter" placeholder="Search operational indices..." oninput="processUIRefreshLoop()">
+      <select class="region-select" id="playerRegionSelectFilter" onchange="processUIRefreshLoop()">
+        <option value="">All Global Regions</option>
+        <option value="NA">NA</option>
+        <option value="EU">EU</option>
+        <option value="AS">AS</option>
+        <option value="SA">SA</option>
+      </select>
+    </div>
+    <div class="leaderboard-container" id="mainRenderLeaderboardOutputContainer">
+      <div class="empty-state" id="loadingStateIndicator">⚡ Establishing Cloud Connection Matrix... Fetching Latest Dynamic Profiles...</div>
+    </div>
+  </div>
+
+  <div class="view-pane" id="pane-compare">
+    <!-- Player selector row -->
+    <div class="cmp-selector-row">
+      <select class="form-select cmp-select" id="cmpSelectA" onchange="runCompareAnalytics()"></select>
+      <div class="cmp-vs-badge">VS</div>
+      <select class="form-select cmp-select" id="cmpSelectB" onchange="runCompareAnalytics()"></select>
+    </div>
+
+    <!-- Winner banner -->
+    <div class="cmp-winner-banner" id="cmpWinnerBanner"></div>
+
+    <!-- Avatar row -->
+    <div class="cmp-avatar-row">
+      <div class="cmp-avatar-block" id="cmpAvatarBlockA">
+        <img class="cmp-avatar-img" id="cmpAvatarA" src="" alt="">
+        <div class="cmp-avatar-name" id="cmpAvatarNameA">--</div>
+      </div>
+      <div style="flex:1"></div>
+      <div class="cmp-avatar-block" id="cmpAvatarBlockB">
+        <img class="cmp-avatar-img" id="cmpAvatarB" src="" alt="">
+        <div class="cmp-avatar-name" id="cmpAvatarNameB">--</div>
+      </div>
+    </div>
+
+    <!-- Head-to-head gamemode breakdown table -->
+    <div class="cmp-table-wrap">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th class="cmp-th-left">Player A</th>
+            <th class="cmp-th-mid">GAMEMODE</th>
+            <th class="cmp-th-right">Player B</th>
+          </tr>
+        </thead>
+        <tbody id="cmpTableBody"></tbody>
+        <tfoot>
+          <tr class="cmp-total-row">
+            <td id="cmpTotalA" class="cmp-td-left">—</td>
+            <td class="cmp-td-mid"><strong>TOTAL</strong></td>
+            <td id="cmpTotalB" class="cmp-td-right">—</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="view-pane" id="pane-admin">
+    <div class="admin-dashboard">
+      <div class="admin-sidebar">
+        <div class="admin-sidebar-header">Admin Panel</div>
+        <button class="admin-tab-btn active" id="btn-adm-add" onclick="switchAdminSubView('add')"><span class="tab-icon">➕</span> Add Player Record</button>
+        <button class="admin-tab-btn" id="btn-adm-logos" onclick="switchAdminSubView('logos')"><span class="tab-icon">🖼️</span> Update Mode Icons</button>
+        <button class="admin-tab-btn" id="btn-adm-manage" onclick="switchAdminSubView('manage')"><span class="tab-icon">📋</span> Manage Profiles</button>
+        <button class="admin-tab-btn" id="btn-adm-sheets" onclick="switchAdminSubView('sheets')"><span class="tab-icon">🔥</span> Firebase Sync</button>
+      </div>
+      
+      <div class="admin-body">
+        <div class="admin-workspace-view active" id="adm-view-add">
+          <div class="admin-view-title" id="formViewTitle">Add Player Record</div>
+          <div class="form-grid" style="margin-bottom:20px;">
+            <div class="form-group">
+              <label>Player IGN *</label>
+              <input type="text" class="form-input" id="formPlayerIgn" placeholder="e.g. ItzRealMe">
+            </div>
+            <div class="form-group">
+              <label>Region *</label>
+              <select class="form-select" id="formPlayerRegion">
+                <option value="NA">NA</option>
+                <option value="EU">EU</option>
+                <option value="AS">AS</option>
+                <option value="SA">SA</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Avatar URL (Optional)</label>
+              <input type="text" class="form-input" id="formPlayerAvatar" placeholder="https://...">
+            </div>
+            <div class="form-group">
+              <label>Device</label>
+              <select class="form-select" id="formPlayerDevice">
+                <option value="">-- Unknown --</option>
+                <option value="PC">PC</option>
+                <option value="Mobile">Mobile</option>
+                <option value="Tablet">Tablet</option>
+                <option value="Mac">Mac</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom:10px; display:flex; align-items:center; justify-content:space-between;">
+            <label style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;font-family:Rajdhani,sans-serif;letter-spacing:0.5px;">Gamemode Tiers</label>
+            <button class="btn-add-gm" onclick="addGamemodeRow()">+ Add Gamemode</button>
+          </div>
+          <div id="gamemodeRowsContainer" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;"></div>
+          <input type="hidden" id="formEditPlayerName" value="">
+          <button class="btn-submit" id="btnSavePlayerProfile" onclick="commitProfileEntryRecordToCache()">💾 Save Player</button>
+          <button class="btn-cancel-edit" id="btnCancelEdit" onclick="resetAdminEntryFormStates()" style="display:none; margin-left:10px;">Cancel</button>
+        </div>
+
+        <div class="admin-workspace-view" id="adm-view-logos">
+          <h2 style="font-family:'Orbitron'; font-size:1.2rem; color:var(--accent); margin-bottom:20px;">Manage Gamemode Logos & Graphic Assets</h2>
+          <table class="adm-table">
+            <thead>
+              <tr>
+                <th>Gamemode</th>
+                <th>Asset Type</th>
+                <th>Asset Value (Emoji / Logo Link URL)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminGamemodeLogosContainerRows"></tbody>
+          </table>
+        </div>
+
+        <div class="admin-workspace-view" id="adm-view-manage">
+          <div class="admin-view-title">Registered Player Profiles</div>
+          <table class="adm-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Region</th>
+                <th>Gamemodes &amp; Tiers</th>
+                <th>Device</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminProfileGridTargetRows"></tbody>
+          </table>
+        </div>
+
+        <div class="admin-workspace-view" id="adm-view-sheets">
+          <div class="admin-view-title">Firebase Cloud Sync</div>
+          <div class="form-grid" style="margin-bottom:20px;">
+            <div class="form-group">
+              <label>Firestore Project ID</label>
+              <input type="text" class="form-input" id="formFirebaseProjectId" value="" readonly>
+            </div>
+            <div class="form-group">
+              <label>Collection Name</label>
+              <input type="text" class="form-input" value="players" readonly>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:24px; background:#0d1117; border:1px solid var(--border); padding:14px 18px; border-radius:8px;">
+            <span id="fbStatusDot" style="width:10px; height:10px; border-radius:50%; background:var(--muted); display:inline-block; flex-shrink:0;"></span>
+            <span id="fbStatusText" style="font-family:'Rajdhani',sans-serif; font-weight:700; color:var(--muted);">Connecting...</span>
+            <span id="fbDocCount" style="color:var(--muted); font-size:0.85rem; margin-left:auto;"></span>
+          </div>
+          <button class="btn-submit" onclick="forceFirebaseConnectionCheck()">🔄 Test Connection</button>
+
+          <div style="margin-top: 30px;">
+            <h4 style="font-family:'Rajdhani'; color:var(--accent); font-size:1.1rem; margin-bottom:10px;">Firestore Document Field Format:</h4>
+            <div style="background:#0d1117; border:1px solid var(--border); padding:15px; border-radius:8px; font-family:monospace; font-size:0.85rem; color:var(--text);">
+              name, region, gamemode, tier, points, avatar, device, emoji
+            </div>
+            <p style="font-size: 0.8rem; color: var(--muted); margin-top: 14px;">
+              Live sync is active — adding, editing, or deleting a player updates the <code>players</code> collection in Firestore instantly, and every open browser tab (yours and anyone else's) refreshes automatically. No manual sync needed.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="modal-overlay" id="playerInfoModal" onclick="closePlayerModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="document.getElementById('playerInfoModal').classList.remove('open')">&times;</button>
+    <div class="modal-header">
+      <img class="modal-skin" id="modalSkinImg" src="" alt="skin">
+      <div>
+        <div class="modal-name" id="modalName"></div>
+        <span class="modal-title-tag" id="modalTitleTag"></span>
+      </div>
+    </div>
+    <div class="modal-stats">
+      <div class="modal-stat">
+        <div class="modal-stat-label">Total Points</div>
+        <div class="modal-stat-value accent" id="modalPoints"></div>
+      </div>
+      <div class="modal-stat">
+        <div class="modal-stat-label">Rank</div>
+        <div class="modal-stat-value" id="modalRank"></div>
+      </div>
+      <div class="modal-stat">
+        <div class="modal-stat-label">Region</div>
+        <div class="modal-stat-value" id="modalRegion"></div>
+      </div>
+      <div class="modal-stat">
+        <div class="modal-stat-label">Device</div>
+        <div class="modal-stat-value" id="modalDevice"></div>
+      </div>
+    </div>
+    <div class="modal-tiers-section">
+      <div class="modal-tiers-label">Tier Brackets</div>
+      <div class="modal-tiers-row" id="modalTiersRow"></div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// PASSKEY SECURITY CHANNELS RE-ROUTE CONTROL INTERFACES
+const ADMIN_SECURITY_VERIFICATION_KEY = "XtremeTechCO";
+
+// 🔥 FIREBASE PROJECT CONFIGURATION
+// Get this object from: Firebase Console → ⚙ Project Settings → General → Your apps → Web app (</>) → SDK setup and configuration
+// REPLACE every value below with YOUR project's own config before this app will work.
+const firebaseConfig = {
+  apiKey: "AIzaSyC4Enyi8CEJzGffh339VXp5BADM-qio644",
+  authDomain: "xtremetiers2.firebaseapp.com",
+  projectId: "xtremetiers2",
+  storageBucket: "xtremetiers2.firebasestorage.app",
+  messagingSenderId: "786432880988",
+  appId: "1:786432880988:web:cb9c01b91e80fce6115199"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const playersCollectionRef = db.collection('players');
+let firebaseLiveListenerUnsubscribe = null;
+
+// RUNTIME CACHED CONFIGURATIONS MAP FOR PERSISTENT LOGO GRAPHICS
+// Icons are stored in Firebase (config/gamemodes) so ALL users see the same logos.
+// localStorage is used only as a fast local cache to avoid flicker on load.
+const DEFAULT_GAMEMODES_LIST = [
+  { id: 'overall',    label: 'Overall',       type: 'emoji', value: '🏆' },
+  { id: 'vanilla',    label: 'Vanilla',       type: 'emoji', value: '🌿' },
+  { id: 'sword',      label: 'Sword',         type: 'emoji', value: '⚔️' },
+  { id: 'nethpot',    label: 'Nethpot',       type: 'emoji', value: '🧪' },
+  { id: 'diamondpot', label: 'Diamond Pot',   type: 'emoji', value: '💎' },
+  { id: 'uhc',        label: 'UHC',           type: 'emoji', value: '❤️' },
+  { id: 'mace',       label: 'Mace',          type: 'emoji', value: '🔨' },
+  { id: 'spearmace',  label: 'Spear Mace',    type: 'emoji', value: '🗡️' },
+  { id: 'smp',        label: 'SMP',           type: 'emoji', value: '🏠' },
+  { id: 'axe',        label: 'Axe',           type: 'emoji', value: '🪓' },
+  { id: 'bedwars',    label: 'Bedwars',       type: 'emoji', value: '🛏️' },
+  { id: 'spleef',     label: 'Spleef',        type: 'emoji', value: '❄️' },
+  { id: 'fireball',   label: 'Fireball Fight',type: 'emoji', value: '🔥' }
+];
+let dynamicGamemodesMappingList = JSON.parse(localStorage.getItem('xt_modes_v4')) || JSON.parse(JSON.stringify(DEFAULT_GAMEMODES_LIST));
+const configDocRef = db.collection('config').doc('gamemodes');
+
+// Load gamemode icons from Firebase — real-time listener so ALL users get updates instantly
+function loadGamemodeConfigFromFirebase() {
+  configDocRef.onSnapshot(doc => {
+    if (doc.exists && doc.data().modes) {
+      let modes = doc.data().modes;
+      // Sanitize all values — strip any HTML tags that may have been saved corrupt
+      let dirty = false;
+      modes = modes.map(gm => {
+        const clean = (gm.value || '').replace(/<[^>]*>/g, '').trim();
+        if (clean !== (gm.value || '').trim()) { dirty = true; }
+        return { ...gm, value: clean };
+      });
+      dynamicGamemodesMappingList = modes;
+      localStorage.setItem('xt_modes_v4', JSON.stringify(dynamicGamemodesMappingList));
+      // If corrupt data was found, auto-save cleaned version back to Firebase
+      if (dirty) {
+        configDocRef.set({ modes: dynamicGamemodesMappingList })
+          .then(() => console.log('Auto-cleaned corrupt logo data in Firebase.'))
+          .catch(err => console.warn('Could not auto-clean Firebase:', err));
+      }
+    } else {
+      dynamicGamemodesMappingList = JSON.parse(JSON.stringify(DEFAULT_GAMEMODES_LIST));
+      localStorage.removeItem('xt_modes_v4');
+    }
+    generateTopMenuBarTabsLayout();
+    processUIRefreshLoop();
+  }, err => console.warn("Could not sync gamemode config from Firebase:", err));
+}
+
+// Save gamemode icons to Firebase so ALL users get the update instantly
+function saveGamemodeConfigToFirebase() {
+  localStorage.setItem('xt_modes_v4', JSON.stringify(dynamicGamemodesMappingList));
+  configDocRef.set({ modes: dynamicGamemodesMappingList })
+    .catch(err => console.error("Failed to save gamemode config to Firebase:", err));
+}
+
+const SUGGESTED_TIER_POINTS_BOUNDS = {
+  LT5: { start: 10,  end: 49 },
+  HT5: { start: 50,  end: 99 },
+  LT4: { start: 100, end: 149 },
+  HT4: { start: 150, end: 199 },
+  LT3: { start: 200, end: 249 },
+  HT3: { start: 250, end: 299 },
+  LT2: { start: 300, end: 349 },
+  HT2: { start: 350, end: 399 },
+  LT1: { start: 400, end: 449 },
+  HT1: { start: 450, end: 500 }
+};
+
+const STEVE_FALLBACK_SKIN_STREAM = "https://minotar.net/avatar/MHF_Steve/48";
+
+let appRuntimeState = {
+  currentActiveTabId: 'overall',
+  currentAdminSubViewId: 'add',
+  playersCollection: []
+};
+
+// SECURITY HANDSHAKE ACCESSIBILITY PORTALS
+function tryOpenAdminPanel() {
+  const challengePassInput = prompt("Enter System Access Passcode Key Sequence:");
+  if(challengePassInput === ADMIN_SECURITY_VERIFICATION_KEY) {
+    switchActivePane('admin');
+  } else {
+    alert("❌ Security Handshake Aborted: Invalid Verification Parameters Match.");
+  }
+}
+
+function generateTopMenuBarTabsLayout() {
+  const container = document.getElementById('topGamemodesMenuBar');
+  container.innerHTML = dynamicGamemodesMappingList.map(gm => {
+    return `
+      <button class="gm-tab ${gm.id === appRuntimeState.currentActiveTabId ? 'active' : ''}" onclick="selectCategoryModeTab('${gm.id}')">
+        <span>${parseIconElementHtmlMarkup(gm.id, 20)}</span>
+        ${gm.label}
+      </button>
+    `;
+  }).join('');
+}
+
+function selectCategoryModeTab(targetCategoryId) {
+  appRuntimeState.currentActiveTabId = targetCategoryId;
+  generateTopMenuBarTabsLayout();
+  processUIRefreshLoop();
+}
+
+function switchActivePane(targetPaneId) {
+  document.querySelectorAll('.view-pane').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.btn-nav').forEach(el => el.classList.remove('active'));
+  
+  document.getElementById(`pane-${targetPaneId}`).classList.add('active');
+  const activeBtn = document.getElementById(`nav-${targetPaneId}`);
+  if(activeBtn) activeBtn.classList.add('active');
+
+  if(targetPaneId === 'leaderboard') processUIRefreshLoop();
+  if(targetPaneId === 'compare') setupCompareDropdownEngine();
+  if(targetPaneId === 'admin') initializeAdminPanelControlMenus();
+}
+
+function switchAdminSubView(viewTargetId) {
+  document.querySelectorAll('.admin-tab-btn').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.admin-workspace-view').forEach(el => el.classList.remove('active'));
+  
+  document.getElementById(`btn-adm-${viewTargetId}`).classList.add('active');
+  document.getElementById(`adm-view-${viewTargetId}`).classList.add('active');
+  appRuntimeState.currentAdminSubViewId = viewTargetId;
+  
+  if(viewTargetId === 'manage') loadAdminManagementDataGrid();
+  if(viewTargetId === 'logos') loadAdminGamemodeLogosGrid();
+}
+
+// 🔥 FIREBASE REAL-TIME SYNC ENGINE
+// Opens a live connection to the 'players' collection. Any add/edit/delete — from
+// this browser, another admin's browser, or directly in the Firebase console —
+// pushes here instantly and re-renders the UI. No manual refresh needed.
+function startFirebaseRealtimeSync() {
+  const indicator = document.getElementById('loadingStateIndicator');
+  if (indicator) indicator.style.display = 'block';
+
+  if (firebaseLiveListenerUnsubscribe) firebaseLiveListenerUnsubscribe();
+
+  firebaseLiveListenerUnsubscribe = playersCollectionRef.onSnapshot((snapshot) => {
+    appRuntimeState.playersCollection = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+
+    generateTopMenuBarTabsLayout();
+    processUIRefreshLoop();
+    setupCompareDropdownEngine();
+    if (appRuntimeState.currentAdminSubViewId === 'manage') loadAdminManagementDataGrid();
+    updateFirebaseSyncStatusPanel(true, snapshot.size);
+  }, (err) => {
+    console.error("Firebase Realtime Sync Error: ", err);
+    updateFirebaseSyncStatusPanel(false, 0);
+    const dest = document.getElementById('mainRenderLeaderboardOutputContainer');
+    if (dest) dest.innerHTML = `<div class="empty-state" style="color:#ff4444;">❌ Firebase connection failed. Check your firebaseConfig values and Firestore security rules.</div>`;
+  });
+}
+
+function forceFirebaseConnectionCheck() {
+  playersCollectionRef.get({ source: 'server' })
+    .then(snapshot => {
+      updateFirebaseSyncStatusPanel(true, snapshot.size);
+      alert(`⚡ Firebase connection OK! Found ${snapshot.size} document(s) in the 'players' collection.`);
+    })
+    .catch(err => {
+      updateFirebaseSyncStatusPanel(false, 0);
+      alert("❌ Firebase connection test failed: " + err.message);
+    });
+}
+
+function updateFirebaseSyncStatusPanel(isConnected, docCount) {
+  const dot = document.getElementById('fbStatusDot');
+  const text = document.getElementById('fbStatusText');
+  const count = document.getElementById('fbDocCount');
+  if (!dot || !text) return;
+  if (isConnected) {
+    dot.style.background = 'var(--winner-green)';
+    text.textContent = 'Connected — Live Sync Active';
+    text.style.color = 'var(--text-bright)';
+    if (count) count.textContent = `${docCount} document(s) in 'players'`;
+  } else {
+    dot.style.background = '#ff4444';
+    text.textContent = 'Connection Failed';
+    text.style.color = '#ff4444';
+    if (count) count.textContent = '';
+  }
+}
+
+function parseIconElementHtmlMarkup(modeId, size) {
+  size = size || 22;
+  let item = dynamicGamemodesMappingList.find(g => g.id === modeId);
+  if(!item) return '🎮';
+  if(item.type === 'link') {
+    return `<img src="${item.value}" onerror="this.outerHTML='🎮'" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:3px;display:block;flex-shrink:0;">`;
+  }
+  return item.value;
+}
+
+function buildAggregatedPlayerOverallList() {
+  let mappedUserSummaryMatrix = {};
+  appRuntimeState.playersCollection.forEach(entry => {
+    if (!mappedUserSummaryMatrix[entry.name]) {
+      mappedUserSummaryMatrix[entry.name] = {
+        name: entry.name, region: entry.region, avatar: entry.avatar,
+        cumulativeTotalPoints: 0, registeredTiersMap: []
+      };
+    }
+    mappedUserSummaryMatrix[entry.name].cumulativeTotalPoints += (parseInt(entry.points) || 0);
+    if(entry.tier) {
+      mappedUserSummaryMatrix[entry.name].registeredTiersMap.push({ gamemode: entry.gamemode, tier: entry.tier });
+    }
+  });
+  return Object.values(mappedUserSummaryMatrix);
+}
+
+function processUIRefreshLoop() {
+  const destinationGrid = document.getElementById('mainRenderLeaderboardOutputContainer');
+  if(!destinationGrid) return;
+  
+  const searchStringFilter = document.getElementById('playerLiveSearchFilter').value.toLowerCase().trim();
+  const regionSelectorFilter = document.getElementById('playerRegionSelectFilter').value;
+
+  let computedRenderManifest = [];
+
+  if (appRuntimeState.currentActiveTabId === 'overall') {
+    let aggregatedProfiles = buildAggregatedPlayerOverallList();
+    computedRenderManifest = aggregatedProfiles.map(p => {
+      let formattedTiersArray = p.registeredTiersMap.map(t => {
+        return `
+          <div class="stacked-tier-wrapper">
+            <div class="circular-mode-icon">${parseIconElementHtmlMarkup(t.gamemode, 26)}</div>
+            <div class="square-tier-label label-${t.tier.toLowerCase()}">${t.tier}</div>
+          </div>
+        `;
+      }).join('');
+
+      return {
+        name: p.name, region: p.region, points: p.cumulativeTotalPoints, avatar: p.avatar,
+        subLabel: "COMBAT MASTER", tiersHtmlOutputBlock: formattedTiersArray
+      };
+    });
+  } else {
+    let isolatedGamemodeEntries = appRuntimeState.playersCollection.filter(p => p.gamemode === appRuntimeState.currentActiveTabId);
+    computedRenderManifest = isolatedGamemodeEntries.map(p => {
+      let activeModeMeta = dynamicGamemodesMappingList.find(g => g.id === p.gamemode);
+      let tierBadgeBlock = p.tier ? `
+        <div class="stacked-tier-wrapper">
+          <div class="circular-mode-icon">${parseIconElementHtmlMarkup(p.gamemode, 26)}</div>
+          <div class="square-tier-label label-${p.tier.toLowerCase()}">${p.tier}</div>
+        </div>
+      ` : ``;
+
+      return {
+        name: p.name, region: p.region, points: p.points, avatar: p.avatar,
+        subLabel: activeModeMeta ? activeModeMeta.label.toUpperCase() : "ARENA CONTESTANT",
+        tiersHtmlOutputBlock: tierBadgeBlock
+      };
+    });
+  }
+
+  let processedOutputManifest = computedRenderManifest
+    .filter(p => !searchStringFilter || p.name.toLowerCase().includes(searchStringFilter))
+    .filter(p => !regionSelectorFilter || p.region === regionSelectorFilter)
+    .sort((a, b) => b.points - a.points);
+
+  if (processedOutputManifest.length === 0) {
+    if (appRuntimeState.playersCollection.length === 0) {
+      destinationGrid.innerHTML = `<div class="empty-state">⚡ Synchronizing with cloud streams...</div>`;
+    } else {
+      destinationGrid.innerHTML = `<div class="empty-state">No matching data profiles found in this layout grid category.</div>`;
+    }
+    return;
+  }
+
+  destinationGrid.innerHTML = processedOutputManifest.map((player, loopIdx) => {
+    const positionNumericalRankId = loopIdx + 1;
+    let rankClass = "pos-normal";
+    if(positionNumericalRankId === 1) rankClass = "pos-1";
+    if(positionNumericalRankId === 2) rankClass = "pos-2";
+    if(positionNumericalRankId === 3) rankClass = "pos-3";
+
+    const liveSkinUri = player.avatar ? player.avatar : STEVE_FALLBACK_SKIN_STREAM;
+    let combatBadge = '';
+    if (positionNumericalRankId === 1) combatBadge = `<span class="combat-title-badge badge-grandmaster">Combat Grandmaster</span>`;
+    else if (positionNumericalRankId === 2 || positionNumericalRankId === 3) combatBadge = `<span class="combat-title-badge badge-master">Combat Master</span>`;
+
+    return `
+      <div class="player-card-row ${rankClass}" onclick="openPlayerModal('${(player.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')}', ${positionNumericalRankId})">
+        <div class="rank-zone">${positionNumericalRankId}.</div>
+        <div class="identity-zone">
+          <div class="skin-box">
+            <img src="${liveSkinUri}" onerror="this.src='${STEVE_FALLBACK_SKIN_STREAM}'">
+          </div>
+          <div>
+            <div class="ign-text">${player.name}</div>
+            <div class="pts-subtext">${player.subLabel} (<strong>${player.points} points</strong>) ${combatBadge}</div>
+          </div>
+        </div>
+        <div class="region-zone">
+          <span class="region-pill pill-${player.region.toLowerCase()}">${player.region}</span>
+        </div>
+        <div class="tiers-zone">
+          ${player.tiersHtmlOutputBlock}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── ADVANCED GRAPHICS MANAGER (LOGOS UPLOADING) ──
+function loadAdminGamemodeLogosGrid() {
+  const container = document.getElementById('adminGamemodeLogosContainerRows');
+  const defaultList = DEFAULT_GAMEMODES_LIST;
+  container.innerHTML = dynamicGamemodesMappingList.map((gm, indexId) => {
+    // Safely escape the value so HTML tags in corrupt data don't break the input
+    const safeValue = (gm.value || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const defaultGm = defaultList.find(d => d.id === gm.id);
+    return `
+    <tr>
+      <td><strong>${gm.label}</strong></td>
+      <td>
+        <select class="form-select" style="padding: 4px;" onchange="updateLogoAssetType(${indexId}, this.value)">
+          <option value="emoji" ${gm.type === 'emoji' ? 'selected' : ''}>Text Emoji Character</option>
+          <option value="link" ${gm.type === 'link' ? 'selected' : ''}>Network Image logo URL Link</option>
+        </select>
+      </td>
+      <td>
+        <input type="text" class="form-input" style="padding: 6px;" value="${safeValue}" onchange="updateLogoAssetValue(${indexId}, this.value)">
+      </td>
+      <td>
+        <div style="width:30px; height:30px; display:flex; align-items:center; justify-content:center; background:#111; border-radius:4px;">
+          ${parseIconElementHtmlMarkup(gm.id, 26)}
+        </div>
+      </td>
+      <td>
+        <button title="Reset to default" style="background:none;border:1px solid #444;color:#888;padding:4px 8px;border-radius:5px;cursor:pointer;font-size:0.75rem;" onclick="resetLogoToDefault(${indexId})">↺ Reset</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function updateLogoAssetType(indexId, typeValue) {
+  dynamicGamemodesMappingList[indexId].type = typeValue;
+  saveGamemodeConfigToFirebase();
+  generateTopMenuBarTabsLayout();
+  loadAdminGamemodeLogosGrid();
+}
+
+function updateLogoAssetValue(indexId, rawTextValue) {
+  // Strip any HTML tags — only plain text/URLs allowed
+  const clean = rawTextValue.replace(/<[^>]*>/g, '').trim();
+  dynamicGamemodesMappingList[indexId].value = clean;
+  saveGamemodeConfigToFirebase();
+  generateTopMenuBarTabsLayout();
+  processUIRefreshLoop();
+  loadAdminGamemodeLogosGrid();
+}
+
+function resetLogoToDefault(indexId) {
+  const gm = dynamicGamemodesMappingList[indexId];
+  const def = DEFAULT_GAMEMODES_LIST.find(d => d.id === gm.id);
+  if (!def) return;
+  dynamicGamemodesMappingList[indexId].type = def.type;
+  dynamicGamemodesMappingList[indexId].value = def.value;
+  saveGamemodeConfigToFirebase();
+  generateTopMenuBarTabsLayout();
+  processUIRefreshLoop();
+  loadAdminGamemodeLogosGrid();
+}
+
+// ── GAMEMODE TIER HELPERS ──
+function buildTierOptions(selectedTier) {
+  const tiers = ['HT1','LT1','HT2','LT2','HT3','LT3','HT4','LT4','HT5','LT5'];
+  return '<option value="">— Unranked —</option>' + tiers.map(t =>
+    `<option value="${t}" ${t === selectedTier ? 'selected' : ''}>${t}</option>'`
+  ).join('');
+}
+
+function buildGamemodeOptions(selectedGm) {
+  return dynamicGamemodesMappingList
+    .filter(g => g.id !== 'overall')
+    .map(g => `<option value="${g.id}" ${g.id === selectedGm ? 'selected' : ''}>${g.label}</option>`)
+    .join('');
+}
+
+function buildPointsOptions(tier, selectedPoints) {
+  if (!tier || !SUGGESTED_TIER_POINTS_BOUNDS[tier]) return `<option value="${selectedPoints||0}">${selectedPoints||0}</option>`;
+  const b = SUGGESTED_TIER_POINTS_BOUNDS[tier];
+  let opts = '';
+  for (let i = b.end; i >= b.start; i--) {
+    opts += `<option value="${i}" ${i == selectedPoints ? 'selected' : ''}>${i} pts</option>`;
+  }
+  return opts;
+}
+
+function addGamemodeRow(gm, tier, points) {
+  const container = document.getElementById('gamemodeRowsContainer');
+  const idx = container.children.length;
+  const div = document.createElement('div');
+  div.className = 'gm-row';
+  div.dataset.rowIdx = idx;
+  div.innerHTML = `
+    <div class="form-group" style="margin:0;">
+      <label>Gamemode</label>
+      <select class="form-select gm-row-mode" onchange="refreshRowPoints(this)">
+        ${buildGamemodeOptions(gm || '')}
+      </select>
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label>Tier</label>
+      <select class="form-select gm-row-tier" onchange="refreshRowPoints(this)">
+        ${buildTierOptions(tier || '')}
+      </select>
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label>Points</label>
+      <select class="form-select gm-row-points">
+        ${buildPointsOptions(tier || '', points)}
+      </select>
+    </div>
+    <button class="btn-rm-gm" onclick="removeGamemodeRow(this)" title="Remove">✕</button>
+  `;
+  container.appendChild(div);
+}
+
+function refreshRowPoints(el) {
+  const row = el.closest('.gm-row');
+  const tier = row.querySelector('.gm-row-tier').value;
+  const ptsSel = row.querySelector('.gm-row-points');
+  const cur = ptsSel.value;
+  ptsSel.innerHTML = buildPointsOptions(tier, cur);
+}
+
+function removeGamemodeRow(btn) {
+  btn.closest('.gm-row').remove();
+}
+
+// ── ADMIN PANEL LOGIC & REAL-TIME SAVE SYSTEM ──
+function initializeAdminPanelControlMenus() {
+  const container = document.getElementById('gamemodeRowsContainer');
+  if (container.children.length === 0) addGamemodeRow();
+}
+
+function commitProfileEntryRecordToCache() {
+  const ign = document.getElementById('formPlayerIgn').value.trim();
+  const region = document.getElementById('formPlayerRegion').value;
+  const avatar = document.getElementById('formPlayerAvatar').value.trim();
+  const device = document.getElementById('formPlayerDevice').value;
+  const saveBtn = document.getElementById('btnSavePlayerProfile');
+  const originalEditName = document.getElementById('formEditPlayerName').value.trim();
+
+  if (!ign) { alert("Please enter a player IGN."); return; }
+
+  const rows = document.querySelectorAll('#gamemodeRowsContainer .gm-row');
+  if (rows.length === 0) { alert("Add at least one gamemode bracket."); return; }
+
+  // Disable saving UI to prevent duplicate entry submissions
+  saveBtn.disabled = true;
+  saveBtn.textContent = "⏳ Saving to Firebase...";
+
+  // Prepare structural bundle payload arrays for transmission
+  let payloadList = [];
+  rows.forEach(row => {
+    const mId = row.querySelector('.gm-row-mode').value;
+    const tVal = row.querySelector('.gm-row-tier').value;
+    const pVal = parseInt(row.querySelector('.gm-row-points').value) || 0;
+
+    let modeMeta = dynamicGamemodesMappingList.find(g => g.id === mId);
+    let emojiVal = modeMeta ? modeMeta.value : '🎮';
+
+    payloadList.push({
+      name: ign,
+      region: region,
+      gamemode: mId,
+      tier: tVal,
+      points: pVal,
+      avatar: avatar,
+      device: device,
+      emoji: emojiVal
+    });
+  });
+
+  // Execute Direct Firestore batch write (delete old records for this player, write the fresh set)
+  const batch = db.batch();
+
+  if (originalEditName) {
+    const staleDocs = appRuntimeState.playersCollection.filter(p => p.name === originalEditName);
+    staleDocs.forEach(p => { if (p.id) batch.delete(playersCollectionRef.doc(p.id)); });
+  }
+
+  payloadList.forEach(entry => {
+    const newDocRef = playersCollectionRef.doc();
+    batch.set(newDocRef, entry);
+  });
+
+  batch.commit()
+    .then(() => {
+      alert("🚀 Player profile saved successfully to Firebase! Leaderboard updates instantly.");
+      resetAdminEntryFormStates();
+      switchActivePane('leaderboard');
+    })
+    .catch(err => {
+      console.error("Firebase Write Error:", err);
+      alert("❌ Firebase save failed: " + err.message);
+    })
+    .finally(() => {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "💾 Save Player";
+    });
+}
+
+function loadProfileDataRowToFormFieldsEditor(playerName) {
+  const entries = appRuntimeState.playersCollection.filter(p => p.name === playerName);
+  if (!entries.length) return;
+
+  const first = entries[0];
+  document.getElementById('formPlayerIgn').value = first.name;
+  document.getElementById('formPlayerRegion').value = first.region;
+  document.getElementById('formPlayerAvatar').value = first.avatar || '';
+  document.getElementById('formPlayerDevice').value = first.device || '';
+  document.getElementById('formEditPlayerName').value = first.name;
+  document.getElementById('formViewTitle').textContent = 'Edit Player: ' + first.name;
+  document.getElementById('btnCancelEdit').style.display = 'inline-flex';
+
+  const container = document.getElementById('gamemodeRowsContainer');
+  container.innerHTML = '';
+  entries.forEach(e => addGamemodeRow(e.gamemode, e.tier, e.points));
+
+  switchAdminSubView('add');
+}
+
+function resetAdminEntryFormStates() {
+  document.getElementById('formPlayerIgn').value = '';
+  document.getElementById('formPlayerAvatar').value = '';
+  document.getElementById('formPlayerDevice').value = '';
+  document.getElementById('formEditPlayerName').value = '';
+  document.getElementById('formViewTitle').textContent = 'Add Player Record';
+  document.getElementById('btnCancelEdit').style.display = 'none';
+  const container = document.getElementById('gamemodeRowsContainer');
+  container.innerHTML = '';
+  addGamemodeRow();
+}
+
+function loadAdminManagementDataGrid() {
+  const rowTargetDestination = document.getElementById('adminProfileGridTargetRows');
+  if (appRuntimeState.playersCollection.length === 0) {
+    rowTargetDestination.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">No records found. Run a sync setup check first.</td></tr>`;
+    return;
+  }
+  const grouped = {};
+  appRuntimeState.playersCollection.forEach(p => {
+    if (!grouped[p.name]) grouped[p.name] = { region: p.region, device: p.device, entries: [] };
+    grouped[p.name].entries.push(p);
+  });
+  rowTargetDestination.innerHTML = Object.entries(grouped).map(([name, data]) => {
+    const tiersHtml = data.entries.map(e =>
+      `<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.75rem;font-family:'Orbitron',sans-serif;font-weight:900;margin:2px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--color-${(e.tier||'lt5').toLowerCase()})">${e.gamemode}: ${e.tier||'Unranked'} (${e.points}pts)</span>`
+    ).join('');
+    const safeName = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `<tr>
+      <td><strong>${name}</strong></td>
+      <td><span class="region-pill pill-${data.region.toLowerCase()}">${data.region}</span></td>
+      <td style="max-width:320px;">${tiersHtml}</td>
+      <td>${data.device || '—'}</td>
+      <td>
+        <button class="btn-action edit" onclick="loadProfileDataRowToFormFieldsEditor('${safeName}')">View</button>
+        <button class="btn-action delete" onclick="evictProfileDataRowEntry('${safeName}')">Lock Status</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function evictProfileDataRowEntry(playerName) {
+  if (!confirm(`Permanently delete "${playerName}" and all their gamemode/tier records from Firebase? This cannot be undone.`)) return;
+
+  const docsToDelete = appRuntimeState.playersCollection.filter(p => p.name === playerName);
+  if (docsToDelete.length === 0) return;
+
+  const batch = db.batch();
+  docsToDelete.forEach(p => { if (p.id) batch.delete(playersCollectionRef.doc(p.id)); });
+
+  batch.commit().catch(err => {
+    console.error("Firebase Delete Error:", err);
+    alert("❌ Delete failed: " + err.message);
+  });
+  // No manual refresh call needed — the onSnapshot live listener updates
+  // the leaderboard and admin grid automatically the moment this commits.
+}
+
+// ── COMPARE ANALYTICS WIN DECISION CALCULATIONS ENGINE ──
+function setupCompareDropdownEngine() {
+  const selectDropdownElementA = document.getElementById('cmpSelectA');
+  const selectDropdownElementB = document.getElementById('cmpSelectB');
+  if(!selectDropdownElementA || !selectDropdownElementB) return;
+
+  let uniqueUsersManifest = buildAggregatedPlayerOverallList();
+  if(uniqueUsersManifest.length === 0) {
+    selectDropdownElementA.innerHTML = selectDropdownElementB.innerHTML = `<option>No active sync entries</option>`;
+    return;
+  }
+
+  let options = uniqueUsersManifest.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+  selectDropdownElementA.innerHTML = selectDropdownElementB.innerHTML = options;
+  if (selectDropdownElementB.options[1]) selectDropdownElementB.selectedIndex = 1;
+  runCompareAnalytics();
+}
+
+function runCompareAnalytics() {
+  const nameA = document.getElementById('cmpSelectA').value;
+  const nameB = document.getElementById('cmpSelectB').value;
+
+  const allPlayers = buildAggregatedPlayerOverallList();
+  const pA = allPlayers.find(p => p.name === nameA);
+  const pB = allPlayers.find(p => p.name === nameB);
+  if (!pA || !pB) return;
+
+  // Update avatars
+  const fallback = STEVE_FALLBACK_SKIN_STREAM;
+  const imgA = document.getElementById('cmpAvatarA');
+  const imgB = document.getElementById('cmpAvatarB');
+  imgA.src = pA.avatar || fallback; imgA.onerror = () => { imgA.src = fallback; };
+  imgB.src = pB.avatar || fallback; imgB.onerror = () => { imgB.src = fallback; };
+  document.getElementById('cmpAvatarNameA').textContent = pA.name;
+  document.getElementById('cmpAvatarNameB').textContent = pB.name;
+
+  // Build per-gamemode lookup maps
+  const mapA = {}; const mapB = {};
+  appRuntimeState.playersCollection.forEach(e => {
+    if (e.name === nameA) mapA[e.gamemode] = e;
+    if (e.name === nameB) mapB[e.gamemode] = e;
+  });
+
+  // Collect all gamemodes either player has
+  const allModes = [...new Set([...Object.keys(mapA), ...Object.keys(mapB)])];
+
+  let totalA = 0, totalB = 0;
+  const tbody = document.getElementById('cmpTableBody');
+  tbody.innerHTML = allModes.map(modeId => {
+    const eA = mapA[modeId];
+    const eB = mapB[modeId];
+    const ptA = eA ? (parseInt(eA.points) || 0) : 0;
+    const ptB = eB ? (parseInt(eB.points) || 0) : 0;
+    const tierA = eA && eA.tier ? eA.tier : null;
+    const tierB = eB && eB.tier ? eB.tier : null;
+    totalA += ptA; totalB += ptB;
+
+    const classA = ptA > ptB ? 'cmp-score-win' : ptA < ptB ? 'cmp-score-lose' : 'cmp-score-neutral';
+    const classB = ptB > ptA ? 'cmp-score-win' : ptB < ptA ? 'cmp-score-lose' : 'cmp-score-neutral';
+
+    const labelA = tierA ? `${tierA} (${ptA})` : `- (0)`;
+    const labelB = tierB ? `${tierB} (${ptB})` : `- (0)`;
+
+    const iconHtml = parseIconElementHtmlMarkup(modeId, 22);
+    const modeMeta = dynamicGamemodesMappingList.find(g => g.id === modeId);
+    const modeLabel = modeMeta ? modeMeta.label.toUpperCase() : modeId.toUpperCase();
+
+    return `<tr>
+      <td class="cmp-td-left ${classA}">${labelA}</td>
+      <td style="padding:10px; text-align:center;">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+          <div class="cmp-td-mid cmp-mode-icon" style="width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">${iconHtml}</div>
+          <div style="font-family:'Rajdhani',sans-serif; font-weight:700; font-size:0.85rem; color:var(--muted); letter-spacing:0.5px;">${modeLabel}</div>
+        </div>
+      </td>
+      <td class="cmp-td-right ${classB}">${labelB}</td>
+    </tr>`;
+  }).join('');
+
+  // Totals
+  const clsTA = totalA > totalB ? 'cmp-score-win' : totalA < totalB ? 'cmp-score-lose' : 'cmp-score-neutral';
+  const clsTB = totalB > totalA ? 'cmp-score-win' : totalB < totalA ? 'cmp-score-lose' : 'cmp-score-neutral';
+  document.getElementById('cmpTotalA').textContent = totalA;
+  document.getElementById('cmpTotalA').className = `cmp-td-left ${clsTA}`;
+  document.getElementById('cmpTotalB').textContent = totalB;
+  document.getElementById('cmpTotalB').className = `cmp-td-right ${clsTB}`;
+
+  // Winner banner
+  const banner = document.getElementById('cmpWinnerBanner');
+  if (totalA > totalB) banner.textContent = `${pA.name} WINS 🏆`;
+  else if (totalB > totalA) banner.textContent = `${pB.name} WINS 🏆`;
+  else banner.textContent = `TIE ⚖️`;
+}
+
+// ── PLAYER INFO MODAL ──
+function openPlayerModal(playerName, rank) {
+  let allPlayers = buildAggregatedPlayerOverallList();
+  let playerData = null;
+  if (appRuntimeState.currentActiveTabId === 'overall') {
+    playerData = allPlayers.find(p => p.name === playerName);
+  } else {
+    let modeEntry = appRuntimeState.playersCollection.find(p => p.name === playerName && p.gamemode === appRuntimeState.currentActiveTabId);
+    if (modeEntry) {
+      playerData = { name: modeEntry.name, region: modeEntry.region, avatar: modeEntry.avatar, device: modeEntry.device, cumulativeTotalPoints: modeEntry.points, registeredTiersMap: modeEntry.tier ? [{ gamemode: modeEntry.gamemode, tier: modeEntry.tier }] : [] };
+    }
+  }
+  if (!playerData) return;
+  let rawEntry = appRuntimeState.playersCollection.find(p => p.name === playerName);
+  let deviceValue = (rawEntry && rawEntry.device) ? rawEntry.device : '—';
+  let deviceDisplay = deviceValue;
+  let titleText = '';
+  let titleClass = '';
+  if (rank === 1) { titleText = 'Combat Grandmaster'; titleClass = 'title-grandmaster'; }
+  else if (rank === 2 || rank === 3) { titleText = 'Combat Master'; titleClass = 'title-master'; }
+  document.getElementById('modalName').textContent = playerData.name;
+  document.getElementById('modalSkinImg').src = playerData.avatar || STEVE_FALLBACK_SKIN_STREAM;
+  document.getElementById('modalSkinImg').onerror = function() { this.src = STEVE_FALLBACK_SKIN_STREAM; };
+  const titleTag = document.getElementById('modalTitleTag');
+  titleTag.textContent = titleText;
+  titleTag.className = 'modal-title-tag ' + titleClass;
+  titleTag.style.display = titleText ? 'inline-block' : 'none';
+  document.getElementById('modalPoints').textContent = playerData.cumulativeTotalPoints + ' pts';
+  document.getElementById('modalRank').textContent = '#' + rank;
+  document.getElementById('modalRegion').textContent = playerData.region || '—';
+  document.getElementById('modalDevice').textContent = deviceDisplay;
+  let tiersHtml = playerData.registeredTiersMap.length > 0
+    ? playerData.registeredTiersMap.map(t => `<div class="stacked-tier-wrapper"><div class="circular-mode-icon">${parseIconElementHtmlMarkup(t.gamemode, 26)}</div><div class="square-tier-label label-${t.tier.toLowerCase()}">${t.tier}</div></div>`).join('')
+    : '<span style="color:var(--muted); font-size:0.85rem;">No tiers assigned</span>';
+  document.getElementById('modalTiersRow').innerHTML = tiersHtml;
+  document.getElementById('playerInfoModal').classList.add('open');
+}
+function closePlayerModal(event) {
+  if (event.target === document.getElementById('playerInfoModal')) {
+    document.getElementById('playerInfoModal').classList.remove('open');
+  }
+}
+
+// WINDOW LOAD RUNTIME ROOT SYSTEM ENTRY TRIGGER
+window.addEventListener('DOMContentLoaded', () => {
+  const projIdField = document.getElementById('formFirebaseProjectId');
+  if (projIdField) projIdField.value = firebaseConfig.projectId;
+
+  generateTopMenuBarTabsLayout();
+  
+  // LOAD GAMEMODE ICONS FROM FIREBASE (so all users see the same logos)
+  loadGamemodeConfigFromFirebase();
+
+  // IMMEDIATELY OPEN THE FIREBASE REAL-TIME LISTENER ON PAGE START UP
+  startFirebaseRealtimeSync();
+});
+</script>
+
+</body>
+</html>
